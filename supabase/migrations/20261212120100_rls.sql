@@ -131,7 +131,7 @@ as $$
   select h.name, i.email, i.expires_at, (i.used_at is null and i.expires_at > now())
   from public.invites i
   join public.households h on h.id = i.household_id
-  where i.token_hash = encode(digest(raw_token, 'sha256'), 'hex')
+  where i.token_hash = encode(extensions.digest(raw_token, 'sha256'), 'hex')
   limit 1;
 $$;
 
@@ -153,7 +153,7 @@ begin
   end if;
   select * into inv
   from public.invites
-  where token_hash = encode(digest(raw_token, 'sha256'), 'hex')
+  where token_hash = encode(extensions.digest(raw_token, 'sha256'), 'hex')
   for update;
   if not found then
     raise exception 'convite invalido';

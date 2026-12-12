@@ -102,3 +102,10 @@ export function absCents(signed: number): number {
 export function directionOf(signed: number): "in" | "out" {
   return signed < 0 ? "out" : "in";
 }
+
+/** Soma só saldos conhecidos. null não vira zero. Sem nenhum saldo, devolve null. */
+export function informedBalanceTotal(cents: (number | null)[]): number | null {
+  const known = cents.filter((value): value is number => value != null);
+  if (known.length === 0) return null;
+  return known.reduce((sum, value) => sum + value, 0);
+}

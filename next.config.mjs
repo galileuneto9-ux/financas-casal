@@ -17,6 +17,10 @@ if (supabaseUrl) {
 const nextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["pdfjs-dist"],
+  outputFileTracingIncludes: {
+    "/importar": ["./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"],
+    "/api/pdf-probe": ["./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"],
+  },
   webpack: (config) => {
     config.resolve.alias["@"] = path.join(root, "src");
     return config;

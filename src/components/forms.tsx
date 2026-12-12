@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { useActionState, useEffect, type ReactNode } from "react";
 import type { ActionResult } from "@/server/actions";
 
 export function PendingForm({
@@ -16,6 +16,9 @@ export function PendingForm({
     async (_prev: ActionResult, formData: FormData) => action(formData),
     {},
   );
+  useEffect(() => {
+    if (state.redirectTo) window.location.assign(state.redirectTo);
+  }, [state.redirectTo]);
   return (
     <form action={formAction} className={className}>
       {children}

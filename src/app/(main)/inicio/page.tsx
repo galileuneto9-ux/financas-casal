@@ -4,6 +4,7 @@ import { Icon } from "@/components/icons";
 import { EyeButton, MenuButton, Money } from "@/components/shell";
 import { TxEditor } from "@/components/tx-editor";
 import { cashFlow, categorySpend, cumulativeSpend, percentShares, spendContribution } from "@/lib/aggregate";
+import { informedBalanceTotal } from "@/lib/money";
 import { toCard } from "@/lib/cards";
 import { currentMonth, daysUntilNextDue, formatMonthLabel, shiftMonth, todayInSaoPaulo } from "@/lib/dates";
 import type { AggTx } from "@/lib/aggregate";
@@ -115,13 +116,16 @@ export default async function InicioPage({ searchParams }: { searchParams: Promi
           <Link href="/contas" aria-label="Ver contas">›</Link>
         </div>
         {accounts.filter((account) => account.kind !== "credit_card").length === 0 ? <p className="empty">Nenhuma conta ainda. Importe um extrato.</p> : null}
+        {informedBalanceTotal(accounts.filter((account) => account.kind !== "credit_card").map((account) => account.balanceCents)) != null ? (
+          <Money cents={informedBalanceTotal(accounts.filter((account) => account.kind !== "credit_card").map((account) => account.balanceCents)) ?? 0} />
+        ) : null}
         {accounts.filter((account) => account.kind !== "credit_card").map((account) => (
           <div key={account.id} className="row" style={{ padding: "8px 0" }}>
             <div>
               <strong>{account.institutionName}</strong>
               <div className="faint">{account.name}{account.visibility === "private" ? " · privada" : ""}</div>
             </div>
-            <Money cents={account.balanceCents ?? 0} className="sm" />
+            {account.balanceCents == null ? <span className="faint">saldo não informado</span> : <Money cents={account.balanceCents} className="sm" />}
           </div>
         ))}
       </section>

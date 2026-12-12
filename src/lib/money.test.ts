@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBRL, parseDotDecimalToCents, parseMoneyToCents } from "@/lib/money";
+import { formatBRL, informedBalanceTotal, parseDotDecimalToCents, parseMoneyToCents } from "@/lib/money";
 import { validatePassword } from "@/lib/password";
 import { prepareDescription } from "@/lib/normalize";
 
@@ -15,6 +15,12 @@ describe("dinheiro em centavos", () => {
     expect(parseMoneyToCents("-32.90")).toBe(-3290);
     expect(parseDotDecimalToCents("-32.90")).toBe(-3290);
     expect(parseDotDecimalToCents("1,234.56")).toBe(123456);
+  });
+
+  it("não trata saldo ausente como zero", () => {
+    expect(informedBalanceTotal([null, null])).toBeNull();
+    expect(informedBalanceTotal([null, 245000])).toBe(245000);
+    expect(informedBalanceTotal([100, null, 50])).toBe(150);
   });
 
   it("formata sem perder centavo", () => {

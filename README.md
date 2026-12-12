@@ -48,7 +48,7 @@ npm test
 npm run test:rls
 ```
 
-`test:rls` usa um Postgres local e só aceita o banco `casa_clara_rls`. Na primeira vez:
+`test:rls` usa um Postgres local e só aceita o banco `casa_clara_rls`. O stub de `auth.users` e o `pgcrypto` no schema `extensions` ficam em `scripts/rls-local-stub.sql`, fora das migrations. Na primeira vez:
 
 ```bash
 sudo -u postgres createuser -s "$USER" || true

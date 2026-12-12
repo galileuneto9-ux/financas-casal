@@ -8,7 +8,7 @@ import { prepareDescription } from "@/lib/normalize";
 import { parseCsvText } from "@/lib/parsers/csv";
 import { detectFileKind } from "@/lib/parsers/detect";
 import { parseOfx } from "@/lib/parsers/ofx";
-import { parseItauCheckingPdf, parseItauLayoutText } from "@/lib/parsers/pdf-itau";
+import { parseItauCheckingItems, parseItauCheckingPdf, parseItauLayoutText } from "@/lib/parsers/pdf-itau";
 
 const LAYOUT = `FULANO DE TAL EXEMPLO
 CPF: 000.000.000-00 agência: 0000 conta: 00000-0
@@ -195,6 +195,25 @@ describe("PDF Itaú conta corrente", () => {
     expect(byClean("PIX ENVIADO CICLANA EXEMPLO", "out").categoryId).toBe(CATEGORY_IDS.transferencia);
     expect(byClean("BARBEARIA MODELO", "out").categoryId).toBe(CATEGORY_IDS.cuidados);
     expect(byClean("SUPERMERCADO FICTICIO", "out").categoryId).toBe(CATEGORY_IDS.supermercado);
+  });
+
+  it("junta a continuação da coluna na ordem de leitura, y e depois x", () => {
+    const parsed = parseItauCheckingItems([[
+      { str: "Data", x: 40, y: 700 },
+      { str: "Lancamentos", x: 120, y: 700 },
+      { str: "Descricao", x: 280, y: 700 },
+      { str: "Valor (R$)", x: 430, y: 700 },
+      { str: "Saldo (R$)", x: 510, y: 700 },
+      { str: "10/12/2026", x: 40, y: 680 },
+      { str: "PAGAMENTO", x: 130, y: 680 },
+      { str: "DE PIX QR", x: 210, y: 680 },
+      { str: "PADARIA", x: 280, y: 680 },
+      { str: "-32,90", x: 430, y: 680 },
+      { str: "CODE", x: 118, y: 678.2 },
+    ]]);
+    const row = parsed.rows.find((item) => !item.suspicious);
+    expect(row?.descriptionRaw.startsWith("PAGAMENTO DE PIX QR CODE")).toBe(true);
+    expect(row?.descriptionRaw.includes("CODE PAGAMENTO")).toBe(false);
   });
 
   it("extrai um PDF sintético pelas posições x, com colunas diferentes na página 2", async () => {

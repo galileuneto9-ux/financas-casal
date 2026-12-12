@@ -9,6 +9,8 @@ export const dynamic = "force-dynamic";
 export default async function CadastroPage() {
   const supabase = await createClient();
   if (!supabase) return <main className="app"><h1>Configure o Supabase</h1></main>;
+  const { data } = await supabase.auth.getUser();
+  if (data.user) redirect("/comecar");
   const opened = await supabase.rpc("registration_open");
   if (!opened.data) redirect("/entrar");
   return (

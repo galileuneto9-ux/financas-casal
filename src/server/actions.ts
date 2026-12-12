@@ -26,7 +26,21 @@ import { createClient } from "@/lib/supabase/server";
 import { loadBundle } from "@/server/load";
 import { gate } from "@/server/session";
 
-export type ActionResult = { error?: string; ok?: boolean; link?: string; preview?: ImportPreview; similar?: number; pattern?: string };
+export type ActionResult = {
+  error?: string;
+  ok?: boolean;
+  link?: string;
+  redirectTo?: string;
+  preview?: ImportPreview;
+  similar?: number;
+  pattern?: string;
+};
+
+function safeNext(value: FormDataEntryValue | null): string | null {
+  if (typeof value !== "string") return null;
+  if (!value.startsWith("/") || value.startsWith("//") || value.includes("://")) return null;
+  return value;
+}
 
 function originFrom(formData?: FormData): string {
   const hinted = formData?.get("origin");
@@ -40,7 +54,8 @@ export async function signIn(formData: FormData): Promise<ActionResult> {
   if (!supabase) return { error: "Configure o Supabase antes de entrar." };
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: "E-mail ou senha incorretos." };
-  redirect("/inicio");
+  const next = safeNext(formData.get("next"));
+  return { ok: true, redirectTo: next ?? "/" };
 }
 
 export async function signOut() {
@@ -71,7 +86,23 @@ export async function registerFirst(formData: FormData): Promise<ActionResult> {
   if (signed.error) return { error: "Conta criada, mas o login falhou. Tente entrar." };
   const boot = await supabase.rpc("bootstrap_household", { household_name: householdName, display_name: displayName });
   if (boot.error) return { error: boot.error.message };
-  redirect("/onboarding");
+  return { ok: true, redirectTo: "/onboarding" };
+}
+
+export async function createHouse(formData: FormData): Promise<ActionResult> {
+  const displayName = String(formData.get("name") || "").trim();
+  const householdName = String(formData.get("house") || "").trim();
+  if (displayName.length < 2 || householdName.length < 2) return { error: "Informe seu nome e o nome da casa." };
+  const supabase = await createClient();
+  if (!supabase) return { error: "Configure o Supabase." };
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return { error: "Entre de novo para criar a casa." };
+  const opened = await supabase.rpc("registration_open");
+  if (opened.error) return { error: opened.error.message };
+  if (!opened.data) return { error: "A casa já existe. Peça um convite." };
+  const boot = await supabase.rpc("bootstrap_household", { household_name: householdName, display_name: displayName });
+  if (boot.error) return { error: boot.error.message };
+  return { ok: true, redirectTo: "/onboarding" };
 }
 
 export async function acceptInvite(formData: FormData): Promise<ActionResult> {
@@ -97,7 +128,7 @@ export async function acceptInvite(formData: FormData): Promise<ActionResult> {
   if (signed.error) return { error: "Este e-mail já tem senha. Entre com ela e abra o convite de novo." };
   const accepted = await supabase.rpc("accept_invite", { raw_token: token, display_name: displayName });
   if (accepted.error) return { error: accepted.error.message };
-  redirect("/onboarding");
+  return { ok: true, redirectTo: "/onboarding" };
 }
 
 export async function requestReset(formData: FormData): Promise<ActionResult> {
@@ -120,7 +151,7 @@ export async function updatePassword(formData: FormData): Promise<ActionResult> 
   if (passwordError) return { error: passwordError };
   const { error } = await supabase.auth.updateUser({ password });
   if (error) return { error: "Não foi possível trocar a senha. Abra de novo o link do e-mail." };
-  redirect("/inicio");
+  return { ok: true, redirectTo: "/inicio" };
 }
 
 export async function createInvite(formData: FormData): Promise<ActionResult> {
@@ -198,7 +229,7 @@ export async function saveOnboarding(input: {
   const done = await supabase.from("households").update({ onboarding_completed_at: new Date().toISOString() }).eq("id", session.householdId);
   if (done.error) return { error: done.error.message };
   revalidatePath("/inicio");
-  redirect("/inicio");
+  return { ok: true, redirectTo: "/inicio" };
 }
 
 export async function createAccount(formData: FormData): Promise<ActionResult> {
@@ -234,12 +265,23 @@ export async function updateAccount(formData: FormData): Promise<ActionResult> {
   const id = String(formData.get("id") || "");
   const visibility = formData.get("visibility") === "private" ? "private" : "shared";
   const archived = formData.get("archived") === "1";
+  const balanceRaw = String(formData.get("balance") ?? "").trim();
+  let balanceCents: number | null = null;
+  let balanceAt: string | null = null;
+  if (balanceRaw) {
+    const parsed = parseMoneyToCents(balanceRaw);
+    if (parsed == null) return { error: "Saldo inválido." };
+    balanceCents = parsed;
+    balanceAt = todayInSaoPaulo();
+  }
   const { error } = await current.supabase.from("accounts").update({
     visibility,
     archived,
     name: String(formData.get("name") || "").trim() || undefined,
     closing_day: numOrNull(formData.get("closing")),
     due_day: numOrNull(formData.get("due")),
+    balance_cents: balanceCents,
+    balance_at: balanceAt,
   }).eq("id", id).eq("owner_user_id", current.session.userId);
   if (error) return { error: error.message };
   revalidatePath("/contas");
@@ -438,7 +480,7 @@ export async function confirmStatement(token: string): Promise<ActionResult> {
   await syncHousehold(current.supabase, current.session);
   revalidatePath("/inicio");
   revalidatePath("/transacoes");
-  redirect("/inicio");
+  return { ok: true, redirectTo: "/inicio" };
 }
 
 export async function undoImport(formData: FormData): Promise<ActionResult> {
@@ -823,7 +865,7 @@ export async function deleteMyAccount(formData: FormData): Promise<ActionResult>
   const removed = await admin.auth.admin.deleteUser(current.session.userId);
   if (removed.error) return { error: "Não consegui apagar o login. Tente de novo em instantes." };
   await current.supabase.auth.signOut();
-  redirect("/entrar");
+  return { ok: true, redirectTo: "/entrar" };
 }
 
 async function syncHousehold(supabase: NonNullable<Awaited<ReturnType<typeof createClient>>>, session: Session, month = currentMonth()) {

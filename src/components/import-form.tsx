@@ -38,6 +38,10 @@ export function ImportForm({ accounts }: { accounts: { id: string; name: string 
     if (!preview) return;
     setPending(true);
     const result = await confirmStatement(preview.token);
+    if (result?.redirectTo) {
+      window.location.assign(result.redirectTo);
+      return;
+    }
     setPending(false);
     if (result?.error) setError(result.error);
   }

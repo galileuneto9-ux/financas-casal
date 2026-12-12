@@ -54,6 +54,10 @@ export function OnboardingWizard({
       })),
       privateAccountIds: privateIds,
     });
+    if (result?.redirectTo) {
+      window.location.assign(result.redirectTo);
+      return;
+    }
     setPending(false);
     if (result?.error) setError(result.error);
   }

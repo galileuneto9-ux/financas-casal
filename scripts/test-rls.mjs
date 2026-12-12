@@ -74,6 +74,8 @@ async function main() {
   await client.query("create schema public");
   await client.query("grant all on schema public to public");
 
+  const stub = path.resolve(import.meta.dirname, "rls-local-stub.sql");
+  await client.query(readFileSync(stub, "utf8"));
   const dir = path.resolve(import.meta.dirname, "../supabase/migrations");
   const files = readdirSync(dir).filter((file) => file.endsWith(".sql")).sort();
   for (const file of files) {

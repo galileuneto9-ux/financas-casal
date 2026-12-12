@@ -6,7 +6,9 @@ import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-export default async function EntrarPage() {
+export default async function EntrarPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const params = await searchParams;
+  const next = params.next?.startsWith("/") && !params.next.startsWith("//") ? params.next : "";
   const supabase = await createClient();
   let open = false;
   if (supabase) {
@@ -20,6 +22,7 @@ export default async function EntrarPage() {
       <p className="muted">Cada pessoa usa o próprio e-mail e uma senha de pelo menos 10 caracteres.</p>
       {!supabase ? <p className="error">Faltam as variáveis do Supabase.</p> : (
         <PendingForm action={signIn}>
+          <input type="hidden" name="next" value={next} />
           <label className="field">E-mail<input name="email" type="email" autoComplete="username" required /></label>
           <label className="field">Senha<input name="password" type="password" autoComplete="current-password" required minLength={10} /></label>
           <button className="btn primary full" type="submit">Entrar</button>

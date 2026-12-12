@@ -1,44 +1,7 @@
 -- Casa Clara, Fase 1. Tabelas. Rode no SQL editor do Supabase, nesta ordem.
 -- Não guarda arquivo importado, senha nem credencial de banco.
-
-create extension if not exists pgcrypto;
-
-create schema if not exists auth;
-
-create table if not exists auth.users (
-  id uuid primary key,
-  email text unique
-);
-
-do $$
-begin
-  if not exists (
-    select 1
-    from pg_proc p
-    join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'auth' and p.proname = 'uid'
-  ) then
-    create function auth.uid() returns uuid
-    language sql
-    stable
-    as $fn$
-      select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
-    $fn$;
-  end if;
-end $$;
-
-do $$
-begin
-  if not exists (select 1 from pg_roles where rolname = 'anon') then
-    create role anon nologin;
-  end if;
-  if not exists (select 1 from pg_roles where rolname = 'authenticated') then
-    create role authenticated nologin;
-  end if;
-  if not exists (select 1 from pg_roles where rolname = 'service_role') then
-    create role service_role nologin bypassrls;
-  end if;
-end $$;
+-- auth.users, auth.uid() e os papéis anon/authenticated/service_role já existem no Supabase.
+-- O stub local fica em scripts/rls-local-stub.sql, fora desta pasta, para o test:rls.
 
 create schema if not exists app_private;
 revoke all on schema app_private from public;

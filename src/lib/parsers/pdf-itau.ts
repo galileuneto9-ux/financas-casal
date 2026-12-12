@@ -1,7 +1,21 @@
+import * as nodeModule from "node:module";
+import { pathToFileURL } from "node:url";
 import { parseFlexibleDate } from "@/lib/dates";
 import { parseMoneyToCents } from "@/lib/money";
 import { normalizeForMatch, stripDiacritics } from "@/lib/normalize";
 import type { ParsedRow, ParsedStatement } from "@/lib/parsers/types";
+
+function pdfWorkerHref(): string {
+  const namespace = nodeModule as { createRequire?: (from: string) => NodeRequire; default?: { createRequire?: (from: string) => NodeRequire } };
+  const create = namespace.createRequire ?? namespace.default?.createRequire;
+  if (typeof create !== "function") {
+    throw new Error("createRequire indisponível no bundle do servidor.");
+  }
+  const fromPackage = create(`${process.cwd()}/package.json`);
+  const id = "pdfjs-dist/" + "legacy/build/pdf.worker.mjs";
+  const resolved = fromPackage["resolve"](id);
+  return pathToFileURL(resolved).href;
+}
 
 export type PdfTextItem = { str: string; x: number; y: number };
 
@@ -65,11 +79,7 @@ export async function parseItauCheckingPdf(data: Uint8Array): Promise<ParsedStat
 
 export async function extractPdfPages(data: Uint8Array): Promise<PdfTextItem[][]> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  const { createRequire } = await import("node:module");
-  const { pathToFileURL } = await import("node:url");
-  const require = createRequire(import.meta.url);
-  const worker = require.resolve("pdfjs-dist/legacy/build/pdf.worker.mjs");
-  pdfjs.GlobalWorkerOptions.workerSrc = pathToFileURL(worker).href;
+  pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerHref();
   const doc = await pdfjs
     .getDocument({ data, useSystemFonts: true, disableFontFace: true } as Parameters<typeof pdfjs.getDocument>[0])
     .promise;
@@ -202,14 +212,25 @@ function headerColumns(line: PdfTextItem[]): { name: ColName; x: number }[] {
 
 function assignItems(line: PdfTextItem[], cols: { name: ColName; x: number }[]): Cells {
   const sorted = [...cols].sort((a, b) => a.x - b.x);
-  const cells: Cells = { ...EMPTY };
+  const buckets: Record<ColName, PdfTextItem[]> = {
+    date: [],
+    type: [],
+    desc: [],
+    amount: [],
+    balance: [],
+  };
   for (const item of line) {
     let chosen = sorted[0];
     for (const col of sorted) {
       if (col.x <= item.x + 8) chosen = col;
     }
     if (!chosen) continue;
-    cells[chosen.name] = joinDesc(cells[chosen.name], item.str);
+    buckets[chosen.name].push(item);
+  }
+  const cells: Cells = { ...EMPTY };
+  for (const name of Object.keys(buckets) as ColName[]) {
+    const ordered = buckets[name].sort((a, b) => b.y - a.y || a.x - b.x);
+    cells[name] = ordered.map((item) => item.str.trim()).filter(Boolean).join(" ");
   }
   return cells;
 }

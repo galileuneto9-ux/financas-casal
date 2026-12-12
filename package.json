@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "test": "vitest run",
+    "test:pdf": "node scripts/test-pdf-prod.mjs",
     "test:watch": "vitest",
     "test:rls": "node scripts/test-rls.mjs",
     "seed": "node scripts/seed.mjs",

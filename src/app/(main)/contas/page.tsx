@@ -11,6 +11,12 @@ export const dynamic = "force-dynamic";
 
 const KIND: Record<string, string> = { checking: "Conta corrente", savings: "Poupança", credit_card: "Cartão" };
 
+function centsToInput(cents: number): string {
+  const abs = Math.abs(cents);
+  const sign = cents < 0 ? "-" : "";
+  return `${sign}${Math.floor(abs / 100)},${String(abs % 100).padStart(2, "0")}`;
+}
+
 export default async function ContasPage() {
   const current = await requireOnboarded();
   if (current.kind !== "ready") return null;
@@ -29,11 +35,14 @@ export default async function ContasPage() {
                 <h2>{account.name}</h2>
                 <p className="faint">{account.institutionName} · {KIND[account.kind]} · {account.visibility === "private" ? "privada" : "compartilhada"} · {account.source === "pluggy" ? "Open Finance" : "importada"}</p>
               </div>
-              <Money cents={account.balanceCents ?? 0} className="sm" />
+              {account.balanceCents == null ? <span className="faint">saldo não informado</span> : <Money cents={account.balanceCents} className="sm" />}
             </div>
             <PendingForm action={updateAccount}>
               <input type="hidden" name="id" value={account.id} />
               <label className="field">Nome<input name="name" defaultValue={account.name} /></label>
+              <label className="field">Saldo em R$ (vazio se ainda não souber)
+                <input name="balance" inputMode="decimal" placeholder="saldo não informado" defaultValue={account.balanceCents == null ? "" : centsToInput(account.balanceCents)} />
+              </label>
               <label className="field">Visibilidade
                 <select name="visibility" defaultValue={account.visibility}>
                   <option value="shared">Compartilhada</option>
