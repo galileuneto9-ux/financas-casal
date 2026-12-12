@@ -284,6 +284,22 @@ async function main() {
   });
   assert(caioHouses.includes("Casa Dois") && !caioHouses.includes("Casa da Eva") && !caioHouses.includes("Casa Um"), "usuário viu casa alheia");
 
+  const anonBootstrap = await client.query(
+    "select has_function_privilege('anon', 'public.bootstrap_household(text, text)', 'execute') as ok",
+  );
+  assert(anonBootstrap.rows[0].ok === false, "anon ainda executa bootstrap_household");
+  const authBootstrap = await client.query(
+    "select has_function_privilege('authenticated', 'public.bootstrap_household(text, text)', 'execute') as ok",
+  );
+  assert(authBootstrap.rows[0].ok === true, "authenticated não executa bootstrap_household");
+  const anonPreview = await client.query(
+    "select has_function_privilege('anon', 'public.preview_invite(text)', 'execute') as ok",
+  );
+  assert(anonPreview.rows[0].ok === true, "anon perdeu a prévia do convite");
+  await fails(client, "anon", null, "select bootstrap_household($1, $2)", ["Casa anon", "Anon"]);
+  await fails(client, "anon", null, "select accept_invite($1, $2)", ["token", "Nome"]);
+  await fails(client, "anon", null, "select delete_my_household_if_alone()");
+
   await client.end();
   console.log(`RLS ok (${files.length} migrations em ${DB}).`);
 }

@@ -1,32 +1,89 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { PendingForm } from "@/components/forms";
-import { ClaimLink } from "@/app/definir-senha/claim-link";
-import { setPasswordFromLink } from "@/server/actions";
-import { createClient } from "@/lib/supabase/server";
+import { friendlyAuthError, parseAuthHash } from "@/lib/auth-hash";
+import { createBrowserSupabase } from "@/lib/supabase/browser";
+import { claimAuthLink, setPasswordFromLink } from "@/server/actions";
 
-export const dynamic = "force-dynamic";
+type Phase = { kind: "checking" } | { kind: "form" } | { kind: "error"; message: string } | { kind: "need-link" };
 
-export default async function DefinirSenhaPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ code?: string; token_hash?: string; type?: string; error_description?: string }>;
-}) {
-  const params = await searchParams;
-  if (params.error_description) {
+export default function DefinirSenhaPage() {
+  const [phase, setPhase] = useState<Phase>({ kind: "checking" });
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    const hash = parseAuthHash(window.location.hash);
+    const params = new URLSearchParams(window.location.search);
+    if (hash.kind === "error") {
+      clearHash();
+      setPhase(hash);
+      return;
+    }
+    if (hash.kind === "session") {
+      const supabase = createBrowserSupabase();
+      if (!supabase) {
+        setPhase({ kind: "error", message: "Configure o Supabase." });
+        return;
+      }
+      supabase.auth
+        .setSession({ access_token: hash.accessToken, refresh_token: hash.refreshToken })
+        .then(({ error }) => {
+          clearHash();
+          if (error) setPhase({ kind: "error", message: friendlyAuthError(error.message) });
+          else setPhase({ kind: "form" });
+        });
+      return;
+    }
+    const code = params.get("code");
+    const tokenHash = params.get("token_hash");
+    const type = params.get("type");
+    const queryError = params.get("error_description") || params.get("error");
+    if (queryError && !code && !tokenHash) {
+      setPhase({ kind: "error", message: friendlyAuthError(queryError) });
+      return;
+    }
+    if (code || tokenHash) {
+      claimAuthLink({ code, tokenHash, type }).then((result) => {
+        if (result.redirectTo) {
+          window.location.replace(result.redirectTo);
+          return;
+        }
+        setPhase({ kind: "error", message: result.error ?? "Este link expirou ou já foi usado. Peça outro." });
+      });
+      return;
+    }
+    const supabase = createBrowserSupabase();
+    if (!supabase) {
+      setPhase({ kind: "need-link" });
+      return;
+    }
+    supabase.auth.getUser().then(({ data }) => {
+      setPhase(data.user ? { kind: "form" } : { kind: "need-link" });
+    });
+  }, []);
+
+  if (phase.kind === "checking") {
+    return (
+      <main className="app">
+        <h1>Definir senha</h1>
+        <p className="muted">Confirmando o link…</p>
+      </main>
+    );
+  }
+  if (phase.kind === "error") {
     return (
       <main className="app">
         <h1>Link inválido</h1>
-        <p className="error">{params.error_description}</p>
+        <p className="error">{phase.message}</p>
         <p><Link href="/recuperar">Pedir outro link</Link></p>
       </main>
     );
   }
-  if (params.code || params.token_hash) {
-    return <ClaimLink code={params.code} tokenHash={params.token_hash} type={params.type} />;
-  }
-  const supabase = await createClient();
-  const user = supabase ? (await supabase.auth.getUser()).data.user : null;
-  if (!user) {
+  if (phase.kind === "need-link") {
     return (
       <main className="app">
         <h1>Definir senha</h1>
@@ -47,4 +104,10 @@ export default async function DefinirSenhaPage({
       </PendingForm>
     </main>
   );
+}
+
+function clearHash() {
+  const url = new URL(window.location.href);
+  url.hash = "";
+  window.history.replaceState(null, "", `${url.pathname}${url.search}`);
 }

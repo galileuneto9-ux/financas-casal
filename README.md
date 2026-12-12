@@ -32,7 +32,7 @@ No painel do Supabase (Authentication → URL Configuration):
   - `https://seu-app.vercel.app/auth/callback`
   - e, se for testar localmente, `http://localhost:3000/definir-senha` e `http://localhost:3000/auth/callback`
 
-Cadastro público desligado. Senha mínima de 10. Usuários nascem pela Admin API (`inviteUserByEmail` ou `createUser`) ou pelo convite. O link de convite e o de “esqueci a senha” usam `redirectTo` = `NEXT_PUBLIC_APP_URL/definir-senha`. A página aceita `?code=` (PKCE) ou `?token_hash=&type=invite|recovery` (`verifyOtp`). Sem casa, segue para `/comecar`. Com casa, para `/inicio`.
+Cadastro público desligado. Senha mínima de 10. Usuários nascem pela Admin API (`inviteUserByEmail` ou `createUser`) ou pelo convite. O link de convite e o de “esqueci a senha” usam `redirectTo` = `NEXT_PUBLIC_APP_URL/definir-senha`. A página aceita o fragmento padrão `#access_token&refresh_token` (`setSession`, que grava o cookie), `?code=` (PKCE) ou `?token_hash=&type=invite|recovery` (`verifyOtp`). Sem casa, segue para `/comecar`. Com casa, para `/inicio`.
 
 ## Migrations
 
