@@ -10,6 +10,7 @@ const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const C = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const D = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+const E = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
 const H1 = "11111111-1111-4111-8111-111111111111";
 const H2 = "22222222-2222-4222-8222-222222222222";
 const SHARED = "aaaaaaaa-0000-4000-8000-000000000001";
@@ -90,11 +91,12 @@ async function main() {
   `);
   assert(unlocked.rows.length === 0, `tabelas sem RLS: ${unlocked.rows.map((r) => r.relname).join(", ")}`);
 
-  await client.query("delete from auth.users where id = any($1::uuid[])", [[A, B, C, D]]);
+  await client.query("delete from auth.users where id = any($1::uuid[])", [[A, B, C, D, E]]);
   await client.query(
     `insert into auth.users (id, email) values
-      ($1, 'ana@example.com'), ($2, 'bruno@example.com'), ($3, 'casa2@example.com'), ($4, 'dora@example.com')`,
-    [A, B, C, D],
+      ($1, 'ana@example.com'), ($2, 'bruno@example.com'), ($3, 'casa2@example.com'), ($4, 'dora@example.com'),
+      ($5, 'eva@example.com')`,
+    [A, B, C, D, E],
   );
   await client.query(`insert into households (id, name, created_by, onboarding_completed_at) values
     ($1, 'Casa Um', $2, now()), ($3, 'Casa Dois', $4, now())`, [H1, A, H2, C]);
@@ -264,6 +266,23 @@ async function main() {
     return r.rows[0].n;
   });
   assert(otherInvite === 0, "outra casa leu convites");
+
+  const evaHouse = await withRole(client, "authenticated", E, async () => {
+    const created = await client.query("select bootstrap_household($1, $2) as hid", ["Casa da Eva", "Eva"]);
+    const names = await client.query("select name from households order by name");
+    return { hid: created.rows[0].hid, names: names.rows.map((row) => row.name) };
+  });
+  assert(evaHouse.hid, "usuário sem casa não criou a casa");
+  assert(evaHouse.names.length === 1 && evaHouse.names[0] === "Casa da Eva", "usuário sem casa viu casa alheia");
+
+  await fails(client, "authenticated", E, "select bootstrap_household($1, $2)", ["Segunda casa", "Eva"]);
+  await fails(client, "authenticated", A, "select bootstrap_household($1, $2)", ["Outra casa", "Ana"]);
+
+  const caioHouses = await withRole(client, "authenticated", C, async () => {
+    const r = await client.query("select name from households");
+    return r.rows.map((row) => row.name);
+  });
+  assert(caioHouses.includes("Casa Dois") && !caioHouses.includes("Casa da Eva") && !caioHouses.includes("Casa Um"), "usuário viu casa alheia");
 
   await client.end();
   console.log(`RLS ok (${files.length} migrations em ${DB}).`);

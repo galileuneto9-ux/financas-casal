@@ -97,11 +97,8 @@ export async function createHouse(formData: FormData): Promise<ActionResult> {
   if (!supabase) return { error: "Configure o Supabase." };
   const { data } = await supabase.auth.getUser();
   if (!data.user) return { error: "Entre de novo para criar a casa." };
-  const opened = await supabase.rpc("registration_open");
-  if (opened.error) return { error: opened.error.message };
-  if (!opened.data) return { error: "A casa já existe. Peça um convite." };
   const boot = await supabase.rpc("bootstrap_household", { household_name: householdName, display_name: displayName });
-  if (boot.error) return { error: boot.error.message };
+  if (boot.error) return { error: "Esta conta já tem uma casa." };
   return { ok: true, redirectTo: "/onboarding" };
 }
 
@@ -136,10 +133,53 @@ export async function requestReset(formData: FormData): Promise<ActionResult> {
   const supabase = await createClient();
   if (!supabase) return { error: "Configure o Supabase." };
   if (validateEmail(email)) return { ok: true };
-  await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${originFrom(formData)}/auth/callback?next=/recuperar/nova`,
-  });
+  const redirectTo = `${passwordLinkOrigin(formData)}/definir-senha`;
+  await supabase.auth.resetPasswordForEmail(email, { redirectTo });
   return { ok: true };
+}
+
+function passwordLinkOrigin(formData?: FormData): string {
+  const configured = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "");
+  return configured || originFrom(formData);
+}
+
+const OTP_TYPES = ["invite", "recovery", "signup", "magiclink", "email"] as const;
+
+export async function claimAuthLink(input: {
+  code?: string | null;
+  tokenHash?: string | null;
+  type?: string | null;
+}): Promise<ActionResult> {
+  const supabase = await createClient();
+  if (!supabase) return { error: "Configure o Supabase." };
+  if (input.code) {
+    const exchanged = await supabase.auth.exchangeCodeForSession(input.code);
+    if (exchanged.error) return { error: "Link inválido ou expirado. Peça outro." };
+    return { ok: true, redirectTo: "/definir-senha" };
+  }
+  if (input.tokenHash && input.type && OTP_TYPES.includes(input.type as (typeof OTP_TYPES)[number])) {
+    const verified = await supabase.auth.verifyOtp({
+      token_hash: input.tokenHash,
+      type: input.type as (typeof OTP_TYPES)[number],
+    });
+    if (verified.error) return { error: "Link inválido ou expirado. Peça outro." };
+    return { ok: true, redirectTo: "/definir-senha" };
+  }
+  return { error: "Link incompleto. Abra de novo o e-mail." };
+}
+
+export async function setPasswordFromLink(formData: FormData): Promise<ActionResult> {
+  const password = String(formData.get("password") || "");
+  const supabase = await createClient();
+  if (!supabase) return { error: "Configure o Supabase." };
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return { error: "Abra de novo o link do e-mail para definir a senha." };
+  const passwordError = validatePassword(password, data.user.email ?? undefined);
+  if (passwordError) return { error: passwordError };
+  const updated = await supabase.auth.updateUser({ password });
+  if (updated.error) return { error: "Não foi possível salvar a senha. Peça outro link." };
+  const member = await supabase.from("household_members").select("household_id").eq("user_id", data.user.id).maybeSingle();
+  return { ok: true, redirectTo: member.data ? "/inicio" : "/comecar" };
 }
 
 export async function updatePassword(formData: FormData): Promise<ActionResult> {

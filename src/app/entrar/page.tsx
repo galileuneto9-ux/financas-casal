@@ -10,11 +10,6 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
   const params = await searchParams;
   const next = params.next?.startsWith("/") && !params.next.startsWith("//") ? params.next : "";
   const supabase = await createClient();
-  let open = false;
-  if (supabase) {
-    const result = await supabase.rpc("registration_open");
-    open = Boolean(result.data);
-  }
   return (
     <main className="app">
       <div className="brand" style={{ marginBottom: 18 }}><span className="mark"><Mark /></span><strong>Casa Clara</strong></div>
@@ -29,7 +24,7 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
         </PendingForm>
       )}
       <p><Link href="/recuperar">Esqueci a senha</Link></p>
-      {open ? <p><Link href="/cadastro">Criar a casa</Link></p> : <p className="faint">Quem chega depois entra por convite.</p>}
+      <p className="faint">O primeiro acesso chega por e-mail. Depois de definir a senha, você cria a sua casa.</p>
     </main>
   );
 }

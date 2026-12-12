@@ -7,6 +7,7 @@ const OPEN = [
   /^\/cadastro$/,
   /^\/comecar$/,
   /^\/recuperar$/,
+  /^\/definir-senha$/,
   /^\/privacidade$/,
   /^\/convite\/[^/]+$/,
   /^\/auth\/callback$/,

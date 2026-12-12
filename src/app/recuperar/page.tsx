@@ -11,7 +11,7 @@ export default async function RecuperarPage() {
   return (
     <main className="app">
       <h1>Recuperar senha</h1>
-      <p className="muted">Enviamos um link de uso único. A senha nova também precisa ter 10 caracteres ou mais.</p>
+      <p className="muted">Enviamos um link de uso único para definir a senha. Ele abre nesta mesma aplicação.</p>
       <PendingForm action={requestReset}>
         <input type="hidden" name="origin" value={host ? `${proto}://${host}` : ""} />
         <label className="field">E-mail<input name="email" type="email" required /></label>

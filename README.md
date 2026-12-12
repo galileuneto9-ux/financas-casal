@@ -24,7 +24,15 @@ Copie `.env.example` para `.env.local`.
 
 Não existe chave de IA. Não coloque a service role em variável `NEXT_PUBLIC_`.
 
-No painel do Supabase: Auth com e-mail, senha mínima de 10, cadastro público desligado (o app cria o primeiro usuário e os convites com a service role), URL do site e `.../auth/callback` nas URLs de redirecionamento.
+No painel do Supabase (Authentication → URL Configuration):
+
+- **Site URL:** a origem do app, por exemplo `https://seu-app.vercel.app` (ou `http://localhost:3000` no desenvolvimento). Tem de ser o mesmo valor de `NEXT_PUBLIC_APP_URL`.
+- **Redirect URLs**, incluir as duas:
+  - `https://seu-app.vercel.app/definir-senha`
+  - `https://seu-app.vercel.app/auth/callback`
+  - e, se for testar localmente, `http://localhost:3000/definir-senha` e `http://localhost:3000/auth/callback`
+
+Cadastro público desligado. Senha mínima de 10. Usuários nascem pela Admin API (`inviteUserByEmail` ou `createUser`) ou pelo convite. O link de convite e o de “esqueci a senha” usam `redirectTo` = `NEXT_PUBLIC_APP_URL/definir-senha`. A página aceita `?code=` (PKCE) ou `?token_hash=&type=invite|recovery` (`verifyOtp`). Sem casa, segue para `/comecar`. Com casa, para `/inicio`.
 
 ## Migrations
 
@@ -33,6 +41,7 @@ Rode nesta ordem no SQL editor. Não aplique o seed de pessoas em produção.
 1. `supabase/migrations/20261212120000_schema.sql`
 2. `supabase/migrations/20261212120100_rls.sql`
 3. `supabase/migrations/20261212120200_seed.sql` — instituições, categorias e regras. Sem dado pessoal.
+4. `supabase/migrations/20261212130000_bootstrap_own_house.sql` — quem já tem login e ainda não é membro cria a própria casa. Não cria uma segunda. `create or replace`, idempotente.
 
 ## Rodar
 
