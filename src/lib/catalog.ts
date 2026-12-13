@@ -139,7 +139,7 @@ export const SEED_RULES: SeedRule[] = [
     { p: "PRIME VIDEO" },
     { p: "DISNEY" },
     { p: "HBO" },
-    { p: "MAX", t: "word", priority: 15 },
+    { p: "^MAX( |$)", t: "regex", priority: 40 },
     { p: "APPLE.COM/BILL" },
     { p: "ICLOUD" },
     { p: "GOOGLE" },
@@ -347,6 +347,16 @@ export const SEED_RULES: SeedRule[] = [
     { p: "PGTO DAS", priority: 100 },
     { p: "GUIA DAS", priority: 100 },
   ], 80),
+  ...add(CATEGORY_IDS.assinaturas, [
+    { p: "MAX.COM", priority: 90 },
+    { p: "HBO MAX", priority: 100 },
+    { p: "MAX STREAMING", priority: 100 },
+  ], 90),
+  ...add(CATEGORY_IDS.supermercado, [
+    { p: "SUPERMERC", priority: 70 },
+    { p: "SUPERMERCA", priority: 80 },
+    { p: "ATACAD", priority: 70 },
+  ], 70),
 ];
 
 export function categoryById(id: string): SeedCategory | undefined {

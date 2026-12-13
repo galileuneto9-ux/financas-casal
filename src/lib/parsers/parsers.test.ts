@@ -306,7 +306,16 @@ describe("catálogo publicado", () => {
     expect(delta).toContain("DAS MEI");
     expect(delta).toContain("on conflict (id) do update");
     expect(delta.toLowerCase()).not.toContain("auth.users");
+    const maxFix = readFileSync(new URL("../../../supabase/migrations/20261213160000_max_streaming_context.sql", import.meta.url), "utf8");
+    expect(maxFix).toContain("SUPERMERCA");
+    expect(maxFix).toContain("SUPERMERC");
+    expect(maxFix).toContain("ATACAD");
+    expect(maxFix).toContain("MAX STREAMING");
+    expect(maxFix).toContain("^MAX( |$)");
+    expect(maxFix).toContain("on conflict (id) do update");
+    expect(maxFix.toLowerCase()).not.toContain("auth.users");
     expect(SEED_RULES.some((rule) => rule.pattern === "99 FOOD")).toBe(true);
     expect(SEED_RULES.some((rule) => rule.pattern === "DAS")).toBe(false);
+    expect(SEED_RULES.some((rule) => rule.pattern === "MAX" && rule.matchType === "word")).toBe(false);
   });
 });

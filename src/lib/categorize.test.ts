@@ -184,6 +184,33 @@ describe("categorização", () => {
       categorize({ descriptionRaw: "EXEMPLO MAX SUPERMERCADOS", direction: "out", accountKind: "credit_card" }, base).categoryId,
     ).toBe(CATEGORY_IDS.supermercado);
     expect(
+      categorize({ descriptionRaw: "EXEMPLO MAX SUPERMERCA", direction: "out", accountKind: "credit_card" }, base).categoryId,
+    ).toBe(CATEGORY_IDS.supermercado);
+    expect(
+      categorize({ descriptionRaw: "EXEMPLO MAX SUPERMERC", direction: "out", accountKind: "credit_card" }, base).categoryId,
+    ).toBe(CATEGORY_IDS.supermercado);
+    expect(
+      categorize({ descriptionRaw: "ATACAD EXEMPLO", direction: "out", accountKind: "credit_card" }, base).categoryId,
+    ).toBe(CATEGORY_IDS.supermercado);
+    expect(
+      categorize({ descriptionRaw: "MAX MERCADO EXEMPLO", direction: "out", accountKind: "credit_card" }, base).categoryId,
+    ).toBe(CATEGORY_IDS.supermercado);
+    expect(
+      categorize({ descriptionRaw: "MAX.COM/BILL", direction: "out", accountKind: "credit_card" }, base).categoryId,
+    ).toBe(CATEGORY_IDS.assinaturas);
+    expect(
+      categorize({ descriptionRaw: "HBO MAX", direction: "out", accountKind: "credit_card" }, base).categoryId,
+    ).toBe(CATEGORY_IDS.assinaturas);
+    expect(
+      categorize({ descriptionRaw: "MAX STREAMING", direction: "out", accountKind: "credit_card" }, base).categoryId,
+    ).toBe(CATEGORY_IDS.assinaturas);
+    expect(
+      categorize({ descriptionRaw: "MAX ", direction: "out", accountKind: "credit_card" }, base).categoryId,
+    ).toBe(CATEGORY_IDS.assinaturas);
+    expect(
+      categorize({ descriptionRaw: "LOJA EXEMPLO MAX", direction: "out", accountKind: "credit_card" }, base).categoryId,
+    ).not.toBe(CATEGORY_IDS.assinaturas);
+    expect(
       categorize({ descriptionRaw: "CASA DAS FLORES", direction: "out", accountKind: "credit_card" }, base).categoryId,
     ).not.toBe(CATEGORY_IDS.impostos);
     expect(
