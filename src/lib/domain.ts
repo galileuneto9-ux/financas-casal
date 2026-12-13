@@ -45,4 +45,6 @@ export type RuleRef = {
 export type MemberMatch = {
   matchNames: string[];
   matchDocuments: string[];
+  /** Nome do perfil, quando for o que o banco imprime no Pix. */
+  displayName?: string;
 };

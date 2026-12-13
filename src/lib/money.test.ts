@@ -51,4 +51,13 @@ describe("normalização", () => {
   it("tira acento e número longo", () => {
     expect(prepareDescription("Saída Renegociação Itaú 123456789").clean).toBe("SAIDA RENEGOCIACAO ITAU");
   });
+
+  it("reconhece parcela no fim do título e não come uma data", () => {
+    expect(prepareDescription("LOJA EXEMPLO - 1/2")).toMatchObject({ clean: "LOJA EXEMPLO", installmentNo: 1, installmentTotal: 2 });
+    expect(prepareDescription("LOJA EXEMPLO Parcela 2/10")).toMatchObject({ clean: "LOJA EXEMPLO", installmentNo: 2, installmentTotal: 10 });
+    expect(prepareDescription("SAIDA RENEGOCIACAO 02/47")).toMatchObject({ clean: "SAIDA RENEGOCIACAO", installmentNo: 2, installmentTotal: 47 });
+    expect(prepareDescription("LOJA EXEMPLO PARC 3/12")).toMatchObject({ clean: "LOJA EXEMPLO", installmentNo: 3, installmentTotal: 12 });
+    expect(prepareDescription("COMPRA EXEMPLO 10/12").installmentTotal).toBeNull();
+    expect(prepareDescription("COMPRA EXEMPLO 10/12/2026").installmentTotal).toBeNull();
+  });
 });

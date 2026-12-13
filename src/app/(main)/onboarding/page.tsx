@@ -18,6 +18,7 @@ export default async function OnboardingPage() {
     amountCents: tx.amountCents,
     subscriptionRule: tx.categoryId === CATEGORY_IDS.assinaturas,
     categoryId: tx.categoryId,
+    installmentTotal: tx.installmentTotal,
   }))).slice(0, 8).map((item) => ({
     name: item.merchantKey,
     categoryId: item.categoryId ?? CATEGORY_IDS.outros,

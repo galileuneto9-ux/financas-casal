@@ -57,6 +57,7 @@ export const CATEGORY_IDS = {
   pagamentoFatura: cid("17"),
   investimentos: cid("18"),
   transferenciasPessoas: cid("19"),
+  emprestimoRecebido: cid("1a"),
 } as const;
 
 export const INSTITUTIONS = [
@@ -91,6 +92,7 @@ export const CATEGORIES: SeedCategory[] = [
   { id: CATEGORY_IDS.pagamentoFatura, key: "pagamento_fatura", name: "Pagamento de fatura", icon: "card", color: "#7A756E", kind: "neutral", bucket: null },
   { id: CATEGORY_IDS.investimentos, key: "investimentos", name: "Investimentos e resgates", icon: "piggy", color: "#6A8A7A", kind: "neutral", bucket: null },
   { id: CATEGORY_IDS.transferenciasPessoas, key: "transferencias_pessoas", name: "Transferências", icon: "person", color: "#8A8078", kind: "neutral", bucket: null },
+  { id: CATEGORY_IDS.emprestimoRecebido, key: "emprestimo_recebido", name: "Empréstimo recebido", icon: "landmark", color: "#8A6A5A", kind: "neutral", bucket: null },
 ];
 
 type Pat = { p: string; t?: MatchType; priority?: number };
@@ -137,7 +139,7 @@ export const SEED_RULES: SeedRule[] = [
     { p: "PRIME VIDEO" },
     { p: "DISNEY" },
     { p: "HBO" },
-    { p: "MAX", t: "word", priority: 40 },
+    { p: "MAX", t: "word", priority: 15 },
     { p: "APPLE.COM/BILL" },
     { p: "ICLOUD" },
     { p: "GOOGLE" },
@@ -185,7 +187,7 @@ export const SEED_RULES: SeedRule[] = [
     { p: "METRO", t: "word" },
     { p: "ONIBUS" },
     { p: "UBER", t: "word", priority: 40 },
-    { p: "99", t: "word", priority: 30 },
+    { p: "99", t: "word", priority: 15 },
   ], 80),
   ...add(CATEGORY_IDS.saude, [
     { p: "FARMACIA" },
@@ -277,8 +279,74 @@ export const SEED_RULES: SeedRule[] = [
     { p: "DARF" },
     { p: "IPVA" },
     { p: "LICENCIAMENTO" },
-    { p: "DAS", t: "word", priority: 40 },
+    { p: "DAS MEI", priority: 90 },
   ], 70),
+  ...add(CATEGORY_IDS.restaurantes, [
+    { p: "99 FOOD", priority: 150 },
+    { p: "99FOOD", priority: 150 },
+    { p: "ZE DELIVERY", priority: 120 },
+    { p: "AIQFOME", priority: 120 },
+  ], 110),
+  ...add(CATEGORY_IDS.transporte, [
+    { p: "99 POP", priority: 150 },
+    { p: "99 TECNOLOGIA", priority: 140 },
+    { p: "INDRIVE", priority: 100 },
+    { p: "SEM PARAR", priority: 120 },
+    { p: "CONECTCAR", priority: 120 },
+    { p: "CONECT CAR", priority: 120 },
+    { p: "VELOE", priority: 120 },
+    { p: "MOVE MAIS", priority: 110 },
+    { p: "BR MANIA", priority: 100 },
+    { p: "RAIZEN", priority: 90 },
+    { p: "ALE COMBUSTIVEIS", priority: 100 },
+  ], 90),
+  ...add(CATEGORY_IDS.assinaturas, [
+    { p: "GLOBOPLAY" },
+    { p: "PARAMOUNT" },
+    { p: "CRUNCHYROLL" },
+    { p: "DEEZER" },
+    { p: "APPLE TV", priority: 120 },
+    { p: "STAR PLUS", priority: 110 },
+    { p: "DISCOVERY PLUS", priority: 110 },
+  ], 80),
+  ...add(CATEGORY_IDS.supermercado, [
+    { p: "WALMART" },
+    { p: "BOMPRECO" },
+    { p: "SONDA" },
+    { p: "ANGELONI" },
+    { p: "BRETAS" },
+    { p: "NAGUMO" },
+    { p: "ZONA SUL" },
+    { p: "ST MARCHE" },
+    { p: "NATURAL DA TERRA" },
+    { p: "MAMBO" },
+    { p: "SAVEGNAGO" },
+    { p: "PREZUNIC" },
+    { p: "HIROTA" },
+    { p: "SACOLAO" },
+    { p: "CONDOR SUPERMERCADOS", priority: 80 },
+  ], 60),
+  ...add(CATEGORY_IDS.saude, [
+    { p: "EXTRA FARMA", priority: 130 },
+    { p: "NISSEI" },
+    { p: "ULTRAFARMA" },
+    { p: "DROGAL" },
+    { p: "CLAMED" },
+    { p: "FARMA CONDE" },
+  ], 80),
+  ...add(CATEGORY_IDS.compras, [
+    { p: "KABUM" },
+    { p: "SUBMARINO" },
+    { p: "PONTO FRIO" },
+    { p: "FAST SHOP" },
+    { p: "TEMU" },
+    { p: "OLX", t: "word", priority: 40 },
+  ], 80),
+  ...add(CATEGORY_IDS.impostos, [
+    { p: "SIMPLES NACIONAL", priority: 110 },
+    { p: "PGTO DAS", priority: 100 },
+    { p: "GUIA DAS", priority: 100 },
+  ], 80),
 ];
 
 export function categoryById(id: string): SeedCategory | undefined {

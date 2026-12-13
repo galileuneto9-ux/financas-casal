@@ -36,6 +36,14 @@ export type ActionResult = {
   pattern?: string;
 };
 
+function memberMatches(session: Session) {
+  return session.members.map((member) => ({
+    matchNames: member.matchNames,
+    matchDocuments: member.matchDocuments,
+    displayName: member.displayName,
+  }));
+}
+
 function safeNext(value: FormDataEntryValue | null): string | null {
   if (typeof value !== "string") return null;
   if (!value.startsWith("/") || value.startsWith("//") || value.includes("://")) return null;
@@ -370,7 +378,7 @@ export async function parseStatement(formData: FormData): Promise<ActionResult> 
     signedCents: row.signedCents,
     descriptionClean: prep.clean,
   })));
-  const members = current.session.members.map((member) => ({ matchNames: member.matchNames, matchDocuments: member.matchDocuments }));
+  const members = memberMatches(current.session);
   const previewRows = prepared.map(({ row, prep }, index) => {
     const status = row.suspicious ? "suspicious" : planned[index].status === "duplicate" ? "duplicate" : "new";
     const cat = categorize({
@@ -445,7 +453,7 @@ export async function confirmStatement(token: string): Promise<ActionResult> {
   }
   const bundle = await loadBundle(current.supabase, current.session, currentMonth());
   const rules = toRules(bundle.rules);
-  const members = current.session.members.map((member) => ({ matchNames: member.matchNames, matchDocuments: member.matchDocuments }));
+  const members = memberMatches(current.session);
   const existingRes = await current.supabase.from("transactions").select("external_id, posted_at, amount_cents, direction, description_clean").eq("account_id", payload.accountId).limit(5000);
   if (existingRes.error) return { error: existingRes.error.message };
   const existing = (existingRes.data ?? []).map((row) => ({
@@ -917,6 +925,7 @@ async function syncHousehold(supabase: NonNullable<Awaited<ReturnType<typeof cre
     amountCents: tx.amountCents,
     subscriptionRule: tx.categoryId === CATEGORY_IDS.assinaturas,
     categoryId: tx.categoryId,
+    installmentTotal: tx.installmentTotal,
   })));
   const { data: existing } = await supabase.from("recurring_items").select("merchant_key, status").eq("household_id", session.householdId);
   const statusOf = new Map(((existing ?? []) as { merchant_key: string; status: "active" | "cancelled" | "ignored" }[]).map((row) => [row.merchant_key, row.status]));

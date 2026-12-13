@@ -154,4 +154,23 @@ describe("recorrentes", () => {
     ];
     expect(detectRecurring(rows)).toHaveLength(0);
   });
+
+  it("junta a mesma assinatura com sufixo diferente e marca renegociação parcelada", () => {
+    const netflix = [
+      { merchantKey: "NETFLIX *", postedAt: "2026-01-10", amountCents: 3990, subscriptionRule: false, categoryId: null },
+      { merchantKey: "NETFLIX IOF", postedAt: "2026-02-11", amountCents: 3990, subscriptionRule: false, categoryId: null },
+      { merchantKey: "NETFLIX 12/03/2026", postedAt: "2026-03-12", amountCents: 4090, subscriptionRule: false, categoryId: null },
+    ];
+    const hits = detectRecurring(netflix);
+    expect(hits).toHaveLength(1);
+    expect(hits[0].merchantKey).toBe("NETFLIX");
+    expect(hits[0].months).toBe(3);
+
+    const reneg = detectRecurring([
+      { merchantKey: "SAIDA RENEGOCIACAO 02/47", postedAt: "2026-03-08", amountCents: 12466, subscriptionRule: false, categoryId: "emp", installmentTotal: 47 },
+    ]);
+    expect(reneg).toHaveLength(1);
+    expect(reneg[0].merchantKey).toBe("SAIDA RENEGOCIACAO");
+    expect(reneg[0].confirm).toBe(true);
+  });
 });

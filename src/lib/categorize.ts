@@ -76,16 +76,6 @@ export function categorize(input: CategorizeInput, ctx: CategorizeContext): Cate
     };
   }
 
-  if (/\bPIX\b/.test(rawN)) {
-    return {
-      ...base,
-      categoryId: CATEGORY_IDS.transferenciasPessoas,
-      ruleId: null,
-      kind: "transfer",
-      source: "default",
-    };
-  }
-
   return {
     ...base,
     categoryId: CATEGORY_IDS.semCategoria,
@@ -136,10 +126,14 @@ function detectType(
   if (input.direction === "in" && (/\bRENDIMENTO\b/.test(rawN) || /\bREND PAGO\b/.test(rawN))) {
     return { categoryId: CATEGORY_IDS.rendimentos, ruleId: null, kind: "income", source: "rule" };
   }
-  if (/\bTRANSFERENCIA ENTRE CONTAS\b/.test(rawN)) {
-    return { categoryId: CATEGORY_IDS.transferencia, ruleId: null, kind: "transfer", source: "rule" };
-  }
-  if (/\bAPLICACAO\b/.test(rawN) || /\bRESGATE\b/.test(rawN) || /\bTESOURO\b/.test(rawN) || /\bCDB\b/.test(rawN)) {
+  if (
+    /\bAPLICACAO\b/.test(rawN) ||
+    /\bRESGATE\b/.test(rawN) ||
+    /\bPREVIDENCIA\b/.test(rawN) ||
+    /\bRESG\b/.test(rawN) ||
+    /\bTESOURO\b/.test(rawN) ||
+    /\bCDB\b/.test(rawN)
+  ) {
     return {
       categoryId: CATEGORY_IDS.investimentos,
       ruleId: null,
@@ -147,7 +141,28 @@ function detectType(
       source: "rule",
     };
   }
-  if (/\bPIX\b/.test(rawN) && matchesMember(rawN, clean, members)) {
+  if (
+    input.direction === "in" &&
+    (/\bCRED(?:ITO)? CONSIGNADO\b/.test(rawN) ||
+      /\bCONSIGNADO\b/.test(rawN) ||
+      /\bEMPRESTIMO\b/.test(rawN) ||
+      /\bCREDITO PESSOAL\b/.test(rawN))
+  ) {
+    return {
+      categoryId: CATEGORY_IDS.emprestimoRecebido,
+      ruleId: null,
+      kind: "transfer",
+      source: "rule",
+    };
+  }
+  if (
+    /\bTRANSFERENCIA ENTRE CONTAS\b/.test(rawN) ||
+    /\bENTRE CONTAS\b/.test(rawN) ||
+    /\bMESMA TITULARIDADE\b/.test(rawN)
+  ) {
+    return { categoryId: CATEGORY_IDS.transferencia, ruleId: null, kind: "transfer", source: "rule" };
+  }
+  if (/\bPIX\b/.test(rawN) && !isCompanyPayee(rawN) && matchesMember(rawN, clean, members)) {
     return { categoryId: CATEGORY_IDS.transferencia, ruleId: null, kind: "transfer", source: "rule" };
   }
   return null;
@@ -168,8 +183,11 @@ export function sortRules(rules: RuleRef[]): RuleRef[] {
       const ah = a.householdId ? 1 : 0;
       const bh = b.householdId ? 1 : 0;
       if (ah !== bh) return bh - ah;
+      const al = normalizeForMatch(a.pattern).length;
+      const bl = normalizeForMatch(b.pattern).length;
+      if (al !== bl) return bl - al;
       if (a.priority !== b.priority) return b.priority - a.priority;
-      return b.pattern.length - a.pattern.length;
+      return 0;
     });
 }
 
@@ -208,10 +226,20 @@ function matchRules(clean: string, ctx: CategorizeContext): { rule: RuleRef; cat
   return null;
 }
 
+function isCompanyPayee(rawN: string): boolean {
+  if (/\bCNPJ\b/.test(rawN)) return true;
+  if (/\b(LTDA|EIRELI|MEI|EPP)\b/.test(rawN)) return true;
+  const tokens = rawN.split(" ").filter((token) => /^\d+$/.test(token));
+  if (tokens.some((token) => token.length === 14)) return true;
+  return /^\d{14}$/.test(rawN.replace(/\D/g, ""));
+}
+
 function matchesMember(rawN: string, clean: string, members: MemberMatch[]): boolean {
   const digits = `${rawN} ${clean}`.replace(/\D/g, "");
   for (const member of members) {
-    for (const name of member.matchNames) {
+    const names = [...member.matchNames];
+    if (member.displayName) names.push(member.displayName);
+    for (const name of names) {
       if (nameMatches(rawN, name) || nameMatches(clean, name)) return true;
     }
     for (const doc of member.matchDocuments) {

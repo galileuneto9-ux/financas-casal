@@ -24,12 +24,12 @@ export function parseCsvText(text: string, forcedKind?: FileKind): ParsedStateme
     })));
   }
   if (kind === "nubank_card_csv") {
-    return finish(kind, rows.map((row) => fromIndexes(row, header, {
+    return finish(kind, rows.map((row) => invertNubankCardSign(fromIndexes(row, header, {
       date: ["DATE", "DATA"],
       amount: ["AMOUNT", "VALOR"],
       id: [],
       description: ["TITLE", "DESCRICAO"],
-    })), "credit_card");
+    }))), "credit_card");
   }
   return finish(kind, rows.map((row) => fromIndexes(row, header, {
     date: ["DATA", "DATE"],
@@ -51,6 +51,11 @@ export function detectCsvKind(header: string[]): FileKind {
     return "itau_card_csv";
   }
   return "itau_card_csv";
+}
+
+/** No CSV do cartão Nubank a compra vem positiva e o pagamento/estorno, negativo. */
+function invertNubankCardSign(row: ParsedRow): ParsedRow {
+  return { ...row, signedCents: -row.signedCents };
 }
 
 function fromIndexes(

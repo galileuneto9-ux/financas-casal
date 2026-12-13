@@ -21,6 +21,7 @@ export default async function AssinaturasPage() {
     amountCents: tx.amountCents,
     subscriptionRule: tx.categoryId === CATEGORY_IDS.assinaturas,
     categoryId: tx.categoryId,
+    installmentTotal: tx.installmentTotal,
   })));
   const annual = detected.reduce((sum, item) => sum + item.avgCents * 12, 0);
   return (
@@ -29,7 +30,7 @@ export default async function AssinaturasPage() {
       <section className="card" style={{ marginBottom: 12 }}>
         <div className="label">Estimativa no ano</div>
         <Money cents={annual} />
-        <p className="faint">Com menos de 3 meses, só entra o que a regra de assinatura reconhece, marcado como a confirmar.</p>
+        <p className="faint">Com menos de 3 meses, entra a assinatura reconhecida e o parcelamento de 3 ou mais, marcado como a confirmar.</p>
       </section>
       <div className="stack">
         {detected.length === 0 ? <p className="empty card">Ainda não há recorrência. Importe alguns meses de extrato.</p> : null}

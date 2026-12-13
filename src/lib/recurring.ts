@@ -1,9 +1,12 @@
+import { stripDiacritics } from "@/lib/normalize";
+
 export type RecurringTx = {
   merchantKey: string;
   postedAt: string;
   amountCents: number;
   subscriptionRule: boolean;
   categoryId: string | null;
+  installmentTotal?: number | null;
 };
 
 export type RecurringHit = {
@@ -27,10 +30,24 @@ type MonthPoint = {
   subscription: boolean;
 };
 
+/** Junta a mesma cobrança quando o banco muda sufixo: asterisco, IOF, data ou código. */
+export function recurringMerchantKey(raw: string): string {
+  let s = stripDiacritics(raw).toUpperCase();
+  s = s.replace(/\bPARCELA\s+\d{1,2}\s+DE\s+\d{1,2}\b/g, " ");
+  s = s.replace(/\bPARC(?:ELA)?\s+\d{1,2}\s*\/\s*\d{1,2}\b/g, " ");
+  s = s.replace(/[-–]\s*\d{1,2}\s*\/\s*\d{1,2}\b/g, " ");
+  s = s.replace(/\b\d{1,2}\s*\/\s*\d{1,2}(?:\s*\/\s*\d{2,4})?\b/g, " ");
+  s = s.replace(/[^A-Z0-9]+/g, " ");
+  s = s.replace(/\b\d{2}\s+\d{2}\s+\d{2,4}\b/g, " ");
+  s = s.replace(/\b\d{4,}\b/g, " ");
+  s = s.replace(/\bIOF\b/g, " ");
+  return s.replace(/\s+/g, " ").trim();
+}
+
 export function detectRecurring(rows: RecurringTx[]): RecurringHit[] {
   const groups = new Map<string, RecurringTx[]>();
   for (const row of rows) {
-    const key = row.merchantKey.trim();
+    const key = recurringMerchantKey(row.merchantKey);
     if (!key || row.amountCents <= 0) continue;
     const list = groups.get(key) ?? [];
     list.push(row);
@@ -60,7 +77,8 @@ export function detectRecurring(rows: RecurringTx[]): RecurringHit[] {
     if (points.length === 0) continue;
     const streak = trailingStreak(points);
     const subscription = points.some((p) => p.subscription);
-    if (streak.length < 3 && !subscription) continue;
+    const installment = list.some((row) => (row.installmentTotal ?? 0) >= 3);
+    if (streak.length < 3 && !subscription && !installment) continue;
     const window = streak.length >= 3 ? streak : points;
     const avg = average(window.map((p) => p.amount));
     const last = window[window.length - 1];

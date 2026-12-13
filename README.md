@@ -42,6 +42,8 @@ Rode nesta ordem no SQL editor. Não aplique o seed de pessoas em produção.
 2. `supabase/migrations/20261212120100_rls.sql`
 3. `supabase/migrations/20261212120200_seed.sql` — instituições, categorias e regras. Sem dado pessoal.
 4. `supabase/migrations/20261212130000_bootstrap_own_house.sql` — quem já tem login e ainda não é membro cria a própria casa. Não cria uma segunda. `create or replace`, idempotente.
+5. `supabase/migrations/20261212140000_revoke_anon_execute.sql` — tira `execute` de `anon` nas funções que só o usuário logado deve chamar. Idempotente.
+6. `supabase/migrations/20261213150000_seed_rules_refine.sql` — categoria “Empréstimo recebido”, regras de comerciantes e o ajuste de `DAS`/`MAX`/`99`. `on conflict`, idempotente. O seed de `20261212120200` não é reescrito.
 
 ## Rodar
 

@@ -34,9 +34,10 @@ export default async function ConfigPage() {
             <div className="faint">{member.role === "owner" ? "Quem criou a casa" : "Convidado"} {member.userId === session.userId ? "· você" : ""}</div>
             <PendingForm action={savePixNames}>
               <input type="hidden" name="userId" value={member.userId} />
-              <label className="field">Nomes no Pix (separados por vírgula)
-                <input name="names" defaultValue={member.matchNames.join(", ")} />
+              <label className="field">Nome como aparece no banco (separados por vírgula)
+                <input name="names" defaultValue={member.matchNames.join(", ")} placeholder="Nome completo do extrato" />
               </label>
+              <p className="faint">Pix para esse nome, de qualquer pessoa da casa, vira transferência entre contas.</p>
               <label className="field">CPF só com números, se quiser reconhecer
                 <input name="docs" defaultValue={member.matchDocuments.join(", ")} inputMode="numeric" />
               </label>

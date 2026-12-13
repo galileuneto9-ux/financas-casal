@@ -82,19 +82,36 @@ function stripPrefixes(s: string): string {
 }
 
 function pullInstallment(s: string): { rest: string; no: number | null; total: number | null } {
-  const patterns = [
+  const explicit = [
     /\bPARCELA\s+(\d{1,2})\s+DE\s+(\d{1,2})\b/,
-    /\bPARC(?:ELA)?\s+(\d{1,2})\s*\/\s*(\d{1,2})\b/,
+    /\bPARCELA\s+(\d{1,2})\s*\/\s*(\d{1,2})\b/,
+    /\bPARC\s+(\d{1,2})\s*\/\s*(\d{1,2})\b/,
+    /[-–]\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*$/,
   ];
-  for (const re of patterns) {
+  for (const re of explicit) {
     const m = s.match(re);
     if (!m) continue;
-    const no = Number(m[1]);
-    const total = Number(m[2]);
-    if (total < 2 || total > 48 || no < 1 || no > total) continue;
-    return { rest: s.replace(m[0], " "), no, total };
+    const parsed = acceptInstallment(m[1], m[2]);
+    if (!parsed) continue;
+    return { rest: s.replace(m[0], " "), ...parsed };
+  }
+  const bare = s.match(/(?:^|\s)(0\d|\d{1,2})\s*\/\s*(\d{2})\s*$/);
+  if (bare) {
+    const leadingZero = bare[1].startsWith("0");
+    const total = Number(bare[2]);
+    if (leadingZero || total > 12) {
+      const parsed = acceptInstallment(bare[1], bare[2]);
+      if (parsed) return { rest: s.replace(bare[0], " "), ...parsed };
+    }
   }
   return { rest: s, no: null, total: null };
+}
+
+function acceptInstallment(noRaw: string, totalRaw: string): { no: number; total: number } | null {
+  const no = Number(noRaw);
+  const total = Number(totalRaw);
+  if (total < 2 || total > 99 || no < 1 || no > total) return null;
+  return { no, total };
 }
 
 export function escapeRegExp(s: string): string {

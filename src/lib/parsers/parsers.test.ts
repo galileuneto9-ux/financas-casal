@@ -123,10 +123,20 @@ describe("OFX e CSV", () => {
     expect(conta.fileKind).toBe("nubank_conta_csv");
     expect(conta.rows[0]).toMatchObject({ postedAt: "2026-12-10", signedCents: -3290, externalId: "abc-111" });
 
-    const cartao = parseCsvText("date,title,amount\n2026-12-10,Mercado Livre,-123.45\n2026-12-11,Pagamento recebido,500.00\n");
+    const cartao = parseCsvText("date,title,amount\n2026-12-10,Mercado Livre,123.45\n2026-12-11,Pagamento recebido,-500.00\n2026-12-12,Estorno Mercado Livre,-20.00\n");
     expect(cartao.fileKind).toBe("nubank_card_csv");
-    expect(cartao.rows[0].signedCents).toBe(-12345);
-    expect(cartao.rows[1].descriptionRaw).toMatch(/Pagamento recebido/);
+    expect(cartao.rows.map((row) => row.signedCents)).toEqual([-12345, 50000, 2000]);
+    const rules = SEED_RULES.map((rule) => ({ ...rule, householdId: null, active: true }));
+    const categories = CATEGORIES.map((cat) => ({ id: cat.id, name: cat.name, kind: cat.kind, bucket: cat.bucket }));
+    const cardCat = (index: number) => categorize({
+      descriptionRaw: cartao.rows[index].descriptionRaw,
+      direction: cartao.rows[index].signedCents < 0 ? "out" : "in",
+      accountKind: "credit_card",
+    }, { categories, rules, members: [] });
+    expect(cardCat(0).kind).toBe("spend");
+    expect(cardCat(0).categoryId).toBe(CATEGORY_IDS.compras);
+    expect(cardCat(1).kind).toBe("card_payment");
+    expect(cardCat(2).kind).toBe("refund");
 
     const itau = parseCsvText('data;lançamento;valor\n10/12/2026;"MERCADO LIVRE";-1.234,56\n11/12/2026;PAGAMENTO RECEBIDO;500,00\n');
     expect(itau.fileKind).toBe("itau_card_csv");
@@ -281,9 +291,22 @@ async function syntheticItauPdf(): Promise<Uint8Array> {
 }
 
 describe("catálogo publicado", () => {
-  it("a migration de seed é o catálogo", async () => {
-    const { renderSeedSql } = await import("@/lib/render-seed-sql");
+  it("o seed histórico fica congelado e a migration nova traz o delta", () => {
     const sql = readFileSync(new URL("../../../supabase/migrations/20261212120200_seed.sql", import.meta.url), "utf8");
-    expect(sql.trim()).toBe(renderSeedSql().trim());
+    const delta = readFileSync(new URL("../../../supabase/migrations/20261213150000_seed_rules_refine.sql", import.meta.url), "utf8");
+    expect(sql).toContain("'word', 'DAS'");
+    expect(sql).not.toContain("99 FOOD");
+    expect(sql).not.toContain("Empréstimo recebido");
+    expect(delta).toContain("Empréstimo recebido");
+    expect(delta).toContain("99 FOOD");
+    expect(delta).toContain("99FOOD");
+    expect(delta).toContain("SEM PARAR");
+    expect(delta).toContain("CONECTCAR");
+    expect(delta).toContain("VELOE");
+    expect(delta).toContain("DAS MEI");
+    expect(delta).toContain("on conflict (id) do update");
+    expect(delta.toLowerCase()).not.toContain("auth.users");
+    expect(SEED_RULES.some((rule) => rule.pattern === "99 FOOD")).toBe(true);
+    expect(SEED_RULES.some((rule) => rule.pattern === "DAS")).toBe(false);
   });
 });
